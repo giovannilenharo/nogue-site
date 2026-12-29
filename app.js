@@ -178,8 +178,8 @@ function Hero({ ready, idx, setIdx, playing, onPlay }) {
         </div>
         <div className="ctl glass">
           <button onClick=${() => pick(idx - 1)} aria-label="Faixa anterior"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h2.5v16H4zM21 4v16L8 12z" /></svg></button>
-          <${motion.button} onClick=${onPlay} aria-label=${"Tocar " + tr.t + " no player do Spotify"} whileHover=${{ scale: 1.2 }} whileTap=${{ scale: 0.9 }}>
-            <svg width="42" height="42" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2.5v19L21 12z" /></svg>
+          <${motion.button} onClick=${onPlay} aria-label=${(playing ? "Pausar " : "Tocar ") + tr.t} whileHover=${{ scale: 1.2 }} whileTap=${{ scale: 0.9 }}>
+            <svg width="42" height="42" viewBox="0 0 24 24" fill="currentColor"><path d=${playing ? "M5 3h5v18H5zM14 3h5v18h-5z" : "M5 2.5v19L21 12z"} /></svg>
           <//>
           <button onClick=${() => pick(idx + 1)} aria-label="Próxima faixa"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 4H20v16h-2.5zM3 4v16l13-8z" /></svg></button>
         </div>
@@ -395,9 +395,46 @@ function Footer() {
     </footer>`;
 }
 
+/* ---------- player: usa a API de incorporação do Spotify para tocar no clique ---------- */
+function Dock({ track, api, ctl, onState, onClose }) {
+  const holder = useRef(null);
+  useEffect(() => {
+    if (!api || !holder.current) return;
+    const el = document.createElement("div"); holder.current.appendChild(el);
+    let dead = false;
+    api.createController(el, { uri: "spotify:track:" + track.id, width: "100%", height: 80 }, (c) => {
+      if (dead) { c.destroy(); return; }
+      ctl.current = c;
+      c.addListener("ready", () => c.play());
+      c.addListener("playback_update", (e) => onState(!e.data.isPaused));
+    });
+    return () => { dead = true; if (ctl.current) { ctl.current.destroy(); ctl.current = null; } onState(false); };
+  }, [api]);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    const c = ctl.current; if (!c) return;
+    c.loadUri("spotify:track:" + track.id); setTimeout(() => { if (ctl.current === c) c.play(); }, 700);
+  }, [track.id]);
+  return html`
+    <${motion.div} className="dock glass" initial=${{ y: 140, scale: 0.9 }} animate=${{ y: 0, scale: 1 }} exit=${{ y: 140, scale: 0.9 }} transition=${{ type: "spring", stiffness: 260, damping: 24 }}>
+      ${api ? html`<div className="sp" ref=${holder}></div>` : html`<iframe key=${track.id} title=${"Player do Spotify: " + track.t} src=${"https://open.spotify.com/embed/track/" + track.id + "?theme=0"} allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>`}
+      <button onClick=${onClose} aria-label="Fechar player"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"><path d="M5 5l14 14M19 5 5 19" /></svg></button>
+    <//>`;
+}
+
 function App() {
   const reduce = useReducedMotion();
   const [ready, setReady] = useState(!!reduce), [idx, setIdx] = useState(0), [dock, setDock] = useState(null);
+  const [api, setApi] = useState(null), [live, setLive] = useState(false);
+  const ctl = useRef(null);
+  useEffect(() => {
+    window.onSpotifyIframeApiReady = (a) => setApi(a);
+    const s = document.createElement("script"); s.src = "https://open.spotify.com/embed/iframe-api/v1"; s.async = true; document.body.appendChild(s);
+  }, []);
+  const toggle = () => {
+    if (dock && dock.id === TRACKS[idx].id && ctl.current) ctl.current.togglePlay(); else setDock(TRACKS[idx]);
+  };
   useEffect(() => {
     if (reduce || !window.Lenis) return;
     const lenis = new Lenis({ lerp: 0.09 }); window.__lenis = lenis;
@@ -425,15 +462,12 @@ function App() {
       </svg>
       <${Chrome} />
       <main>
-        <${Hero} ready=${ready} idx=${idx} setIdx=${setIdx} playing=${dock !== null} onPlay=${() => setDock(TRACKS[idx])} />
+        <${Hero} ready=${ready} idx=${idx} setIdx=${setIdx} playing=${api ? live : dock !== null} onPlay=${toggle} />
         <${Releases} /><${VBand} onPlay=${() => setDock(IBIZA)} /><${Spotlight} /><${Live} /><${Numbers} /><${Band} /><${About} /><${Booking} />
       </main>
       <${Footer} />
       <${AnimatePresence}>${dock !== null && html`
-        <${motion.div} key="dock" className="dock glass" initial=${{ y: 140, scale: 0.9 }} animate=${{ y: 0, scale: 1 }} exit=${{ y: 140, scale: 0.9 }} transition=${{ type: "spring", stiffness: 260, damping: 24 }}>
-          <iframe key=${dock.id} title=${"Player do Spotify: " + dock.t} src=${"https://open.spotify.com/embed/track/" + dock.id + "?theme=0"} allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
-          <button onClick=${() => setDock(null)} aria-label="Fechar player"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"><path d="M5 5l14 14M19 5 5 19" /></svg></button>
-        <//>`}<//>
+        <${Dock} key="dock" track=${dock} api=${api} ctl=${ctl} onState=${setLive} onClose=${() => setDock(null)} />`}<//>
     <//>`;
 }
 ReactDOM.createRoot(document.getElementById("root")).render(html`<${App} />`);

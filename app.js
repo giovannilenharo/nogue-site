@@ -1,4 +1,8 @@
-const { useRef, useState, useEffect } = React;
+const { useRef, useState, useEffect, useContext } = React;
+const Paused = React.createContext(false);
+// WhatsApp de contratação, só dígitos com DDI e DDD (ex.: "5512999999999"). Vazio: usa a DM do Instagram.
+const WHATSAPP = "";
+const DM = "https://ig.me/m/nogueofc";
 const { motion, animate, useScroll, useTransform, useSpring, useMotionValue, useVelocity, useInView,
         useAnimationFrame, useReducedMotion, useMotionValueEvent, AnimatePresence } = Motion;
 const html = htm.bind(React.createElement);
@@ -27,7 +31,7 @@ const RELEASES = [
   { t: "Arabian Nights", y: "2022", k: "EP", id: "381r1AyI0jhHwlhtV0O2oW", h: "d4c6610f1c449da72e12a079" },
 ];
 const IBIZA = TRACKS[0];
-const FILTERS = [["Todos", () => true], ["Singles", (r) => r.k === "Single"], ["EPs", (r) => r.k === "EP"], ["2026", (r) => r.y === "2026"], ["2024", (r) => r.y === "2024"]];
+const FILTERS = [["Todos", () => true], ["Singles", (r) => r.k === "Single"], ["EPs", (r) => r.k === "EP"], ["2026", (r) => r.y === "2026"], ["2025", (r) => r.y === "2025"], ["2024", (r) => r.y === "2024"], ["2022", (r) => r.y === "2022"]];
 const FACTS = [
   { n: 15, suf: "+", u: "anos", t: "Produzindo música eletrônica", w: "Estúdio e pista" },
   { n: 1, suf: " bi", u: "views", t: "Com o projeto Slap House Mafia", w: "Redes sociais", href: LK.instagram, cta: "Instagram" },
@@ -50,7 +54,7 @@ function Art({ h, alt }) {
 }
 function Title({ children }) {
   const reduce = useReducedMotion();
-  return html`<h2><span className="clip"><${motion.span} initial=${reduce ? false : { y: "110%" }} whileInView=${{ y: 0 }} viewport=${{ once: true, margin: "-8% 0px" }} transition=${{ duration: 0.9, ease: EASE }}>${children}<//></span></h2>`;
+  return html`<${motion.h2} initial=${reduce ? false : "hidden"} whileInView="show" viewport=${{ once: true, margin: "-8% 0px" }}><span className="clip"><${motion.span} variants=${{ hidden: { y: "110%" }, show: { y: 0 } }} transition=${{ duration: 0.9, ease: EASE }}>${children}<//></span><//>`;
 }
 function Count({ f }) {
   const ref = useRef(null), reduce = useReducedMotion();
@@ -70,8 +74,22 @@ function Loader({ onDone }) {
       <i><${motion.b} initial=${{ scaleX: 0 }} animate=${{ scaleX: 1 }} transition=${{ duration: 1.1, ease: [0.6, 0, 0.3, 1] }} onAnimationComplete=${onDone} /></i>
     <//>`;
 }
-function Chrome({ onPlay }) {
+const NAV = [["lancamentos", "Lançamentos"], ["ibiza-aura", "Ibiza Aura"], ["ao-vivo", "Ao vivo"], ["numeros", "Números"], ["sobre", "Sobre"], ["contato", "Contato"]];
+function Chrome() {
   const { scrollY } = useScroll();
+  const [open, setOpen] = useState(false), [booking, setBooking] = useState(false);
+  useEffect(() => {
+    const el = document.getElementById("contato"); if (!el) return;
+    const io = new IntersectionObserver(([e]) => setBooking(e.isIntersecting)); io.observe(el); return () => io.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!open) return;
+    const key = (e) => { if (e.key === "Escape") setOpen(false); };
+    document.documentElement.classList.add("menu-open"); if (window.__lenis) window.__lenis.stop();
+    window.addEventListener("keydown", key);
+    return () => { document.documentElement.classList.remove("menu-open"); if (window.__lenis) window.__lenis.start(); window.removeEventListener("keydown", key); };
+  }, [open]);
+  const pickNav = (id) => (e) => { setOpen(false); document.documentElement.classList.remove("menu-open"); if (window.__lenis) window.__lenis.start(); go(id)(e); };
   const [solid, setSolid] = useState(false);
   useMotionValueEvent(scrollY, "change", (v) => setSolid(v > 80));
   return html`
@@ -80,16 +98,14 @@ function Chrome({ onPlay }) {
         <span className="glass navglass" aria-hidden="true"></span>
         <a className="logo" href="#topo" onClick=${go("topo")}>NOGUE</a>
         <ul className="up">
-          <li><a href="#lancamentos" onClick=${go("lancamentos")}>Lançamentos</a></li>
-          <li><a href="#ibiza-aura" onClick=${go("ibiza-aura")}>Ibiza Aura</a></li>
-          <li><a href="#ao-vivo" onClick=${go("ao-vivo")}>Ao vivo</a></li>
-          <li><a href="#numeros" onClick=${go("numeros")}>Números</a></li>
-          <li><a href="#sobre" onClick=${go("sobre")}>Sobre</a></li>
-          <li><a href="#contato" onClick=${go("contato")}>Contato</a></li>
+          ${NAV.map(([id, name]) => html`<li key=${id}><a href=${"#" + id} onClick=${go(id)}>${name}</a></li>`)}
         </ul>
-        <a className="burger" href="#contato" onClick=${go("contato")} aria-label="Ir para contratação"><i></i><i></i></a>
+        <button type="button" className="burger" onClick=${() => setOpen(!open)} aria-expanded=${open} aria-controls="menu" aria-label=${open ? "Fechar menu" : "Abrir menu"}><i></i><i></i></button>
       </header>
-      <div className="tabs up">
+      ${open && html`<nav id="menu" className="menu" aria-label="Seções">
+        ${NAV.map(([id, name]) => html`<a key=${id} href=${"#" + id} onClick=${pickNav(id)}>${name}</a>`)}
+      </nav>`}
+      <div className=${"tabs up" + (booking ? " away" : "")}>
         <a className="s glass" href=${LK.spotify} target="_blank" rel="noopener"><b></b>Spotify</a>
         <a className="c glass" href="#contato" onClick=${go("contato")}><b></b>Contratar</a>
       </div>
@@ -101,7 +117,8 @@ function Chrome({ onPlay }) {
 
 /* ---------- hero: capa em 3D e forma de onda ---------- */
 function Wave({ seed, active, pointer }) {
-  const ref = useRef(null), cur = useRef(null), reduce = useReducedMotion();
+  const ref = useRef(null), cur = useRef(null), reduce = useReducedMotion(), paused = useContext(Paused);
+  const visible = useInView(ref);
   const target = useRef([]);
   useEffect(() => {
     let s = seed * 9301 + 49297; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -129,7 +146,7 @@ function Wave({ seed, active, pointer }) {
       g.fillRect(i * 3, mid - bh, 1.6, bh * 2);
     }
   };
-  useAnimationFrame((ms) => { if (!reduce) draw(ms / 1000); });
+  useAnimationFrame((ms) => { if (!reduce && !paused && visible) draw(ms / 1000); });
   useEffect(() => { if (reduce) { cur.current = target.current.slice(); draw(0); } }, [seed]);
   return html`<canvas ref=${ref} className="wave" aria-hidden="true"></canvas>`;
 }
@@ -153,7 +170,9 @@ function Hero({ ready, idx, setIdx, playing, onPlay }) {
   return html`
     <section className="hero" id="topo" ref=${ref} onPointerMove=${move} onPointerLeave=${() => { pointer.current = -1; mx.set(0); my.set(0); }}>
       ${window.NOGUE_HERO_VIDEO ? html`<div className="herovid"><${Vid} name=${window.NOGUE_HERO_VIDEO} /></div>` : html`<${motion.div} className="bigname" aria-hidden="true" style=${{ x: nameX, y: "-50%" }}>NOGUE<//>`}
+      <h1 className="sr">NOGUE, DJ e produtor brasileiro</h1>
       <p className="kick">DJ e produtor brasileiro. House, Afro House e Luxury House.</p>
+      <${Wave} seed=${idx + 1} active=${playing} pointer=${pointer} />
       <div className="scene">
         <${motion.div} className="slabs gray" style=${{ rotateY: reduce ? -26 : rotY, rotateX: reduce ? 7 : rotX, y: lift }}
           initial=${reduce ? false : { opacity: 0, scale: 0.7 }} animate=${ready ? { opacity: 1, scale: 1 } : {}} transition=${{ duration: 1.2, ease: EASE }}>
@@ -168,13 +187,12 @@ function Hero({ ready, idx, setIdx, playing, onPlay }) {
           </div>
         <//>
       </div>
-      <${Wave} seed=${idx + 1} active=${playing} pointer=${pointer} />
       <div className="hud">
         <div className="now">
           <div className="th gray"><${Art} h=${tr.h} /></div>
           <div>
-            <h1>${tr.t}<br />${tr.a}</h1>
-            <p><span className="acc">#spotify</span> ${nf.format(tr.plays)} plays / ${tr.d}</p>
+            <p className="song">${tr.t}<br />${tr.a}</p>
+            <p className="meta"><span className="acc">#spotify</span> ${nf.format(tr.plays)} plays / ${tr.d}</p>
           </div>
         </div>
         <div className="ctl glass">
@@ -185,7 +203,7 @@ function Hero({ ready, idx, setIdx, playing, onPlay }) {
           <button onClick=${() => pick(idx + 1)} aria-label="Próxima faixa"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 4H20v16h-2.5zM3 4v16l13-8z" /></svg></button>
         </div>
         <div className="list">
-          ${TRACKS.map((k, i) => html`<button key=${k.id} className=${i === idx ? "on" : ""} onClick=${() => pick(i)}>${k.t}</button>`)}
+          ${TRACKS.map((k, i) => html`<button key=${k.id} className=${i === idx ? "on" : ""} aria-pressed=${i === idx} onClick=${() => pick(i)}>${k.t}</button>`)}
         </div>
       </div>
     </section>`;
@@ -202,7 +220,7 @@ function Releases() {
         <div>
           <a className="round" href=${LK.spotify + "/discography/all"} target="_blank" rel="noopener" aria-label="Ver discografia completa no Spotify"><${Arrow} s=${26} /></a>
           <div className="filters up">
-            ${FILTERS.map(([name], i) => html`<button key=${name} className=${i === f ? "on" : ""} onClick=${() => setF(i)}>${name}</button>`)}
+            ${FILTERS.map(([name], i) => html`<button key=${name} className=${i === f ? "on" : ""} aria-pressed=${i === f} onClick=${() => setF(i)}>${name}</button>`)}
           </div>
         </div>
         <div className="cards">
@@ -233,7 +251,7 @@ function Spotlight() {
           <p>A faixa que levou o som do NOGUE para milhares de vídeos de influenciadores e marcas internacionais, e abriu a fase global da carreira. A sequência, Ibiza Aura 2, saiu em 2026.</p>
         </div>
         <div className="box">
-          <span className="up" style=${{ color: "var(--dim)" }}>Plays no Spotify <span style=${{ color: "var(--fg)" }}>7,1 milhões</span></span>
+          <span className="up" style=${{ color: "var(--dim)" }}>Plays no Spotify <span style=${{ color: "var(--fg)" }}>${nf.format(Math.floor(IBIZA.plays / 1e5) / 10)} milhões</span></span>
           <${motion.div} className="disc" style=${{ rotate: rot }}><${Art} h=${IBIZA.h} alt="Capa de Ibiza Aura" /><//>
           <a className="ybox" href="https://open.spotify.com/album/7rYYAuvqipVmsVy8C934jc" target="_blank" rel="noopener">Slap House Mafia<br />Ibiza Aura</a>
         </div>
@@ -244,8 +262,8 @@ function Spotlight() {
 /* ---------- vídeos: toca só quando está na tela ---------- */
 function Vid({ name }) {
   const ref = useRef(null);
-  const seen = useInView(ref, { margin: "-10% 0px" });
-  useEffect(() => { const v = ref.current; if (!v) return; if (seen) { const p = v.play(); if (p && p.catch) p.catch(() => {}); } else v.pause(); }, [seen]);
+  const seen = useInView(ref, { margin: "-10% 0px" }), reduce = useReducedMotion(), paused = useContext(Paused);
+  useEffect(() => { const v = ref.current; if (!v) return; if (seen && !reduce && !paused) { const p = v.play(); if (p && p.catch) p.catch(() => {}); } else v.pause(); }, [seen, reduce, paused]);
   return html`<video ref=${ref} src=${MEDIA(name + ".mp4")} poster=${MEDIA(name + ".jpg")} muted loop playsInline preload="none" aria-hidden="true"></video>`;
 }
 function VBand({ onPlay }) {
@@ -259,11 +277,12 @@ function VBand({ onPlay }) {
     </section>`;
 }
 const CLIPS = [["buxixo", "Buxixo Sunset", "São José dos Campos"], ["oldmoney", "Ibiza Aura", "Slap House Mafia"], ["penaareia", "Pé na Areia", "Open air"]];
-function Live() {
+function Live({ paused, onPause }) {
   const reduce = useReducedMotion();
   return html`
     <section className="block wrap" id="ao-vivo" style=${{ paddingTop: 0 }}>
       <${Title}>Ao vivo<//>
+      ${!reduce && html`<button type="button" className="pause up" onClick=${onPause} aria-pressed=${paused}>${paused ? "Retomar animações" : "Pausar animações"}</button>`}
       <div className="live-grid">
         ${CLIPS.map(([n, t, s], i) => html`
           <${motion.a} key=${n} className="reel" href=${LK.instagram} target="_blank" rel="noopener"
@@ -293,7 +312,8 @@ function Numbers() {
 }
 
 function Band() {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotion(), paused = useContext(Paused), ref = useRef(null);
+  const visible = useInView(ref);
   const baseX = useMotionValue(0);
   const { scrollY } = useScroll();
   const smooth = useSpring(useVelocity(scrollY), { damping: 50, stiffness: 400 });
@@ -301,13 +321,13 @@ function Band() {
   const x = useTransform(baseX, (v) => `${wrap(-25, 0, v)}%`);
   const dir = useRef(-1);
   useAnimationFrame((t, delta) => {
-    if (reduce) return;
+    if (reduce || paused || !visible) return;
     const f = factor.get();
     if (f < 0) dir.current = 1; else if (f > 0) dir.current = -1;
     let move = dir.current * 1.4 * (delta / 1000); move += move * Math.abs(f);
     baseX.set(baseX.get() + move);
   });
-  return html`<a className="band" href="#contato" onClick=${go("contato")} aria-label="Contrate o NOGUE para o seu evento"><${motion.div} className="track" style=${{ x }}>
+  return html`<a ref=${ref} className="band" href="#contato" onClick=${go("contato")} aria-label="Contrate o NOGUE para o seu evento"><${motion.div} className="track" style=${{ x }}>
     ${[0, 1, 2, 3].map((k) => html`<${React.Fragment} key=${k}><span>Contrate o NOGUE<${Arrow} /></span><span className="o">Leve Ibiza para a sua pista<${Arrow} /></span><//>`)}<//></a>`;
 }
 
@@ -343,33 +363,37 @@ function Booking() {
   const set = (k) => (e) => { setF({ ...f, [k]: e.target.value }); setStatus(""); };
   const data = f.data ? f.data.split("-").reverse().join("/") : "a definir";
   const text = `Olá, NOGUE! Quero contratar um set.\nNome: ${f.nome || "…"}\nContato: ${f.contato || "…"}\nData: ${data}\nCidade: ${f.cidade || "…"}\nTipo de evento: ${f.tipo}${f.msg ? "\n" + f.msg : ""}`;
-  const copy = async (e) => {
+  const today = new Date().toLocaleDateString("sv-SE");
+  const send = (e) => {
     e.preventDefault();
-    if (!f.nome || !f.contato) { setStatus("Preencha nome e contato para montar o pedido."); return; }
-    try { await navigator.clipboard.writeText(text); setStatus("Pedido copiado. Cole na DM do @nogueofc."); }
-    catch (err) { setStatus("Não deu para copiar automaticamente. Selecione o texto abaixo e copie."); }
+    if (!f.nome.trim() || !f.contato.trim()) { setStatus("Preencha nome e contato para montar o pedido."); return; }
+    if (f.data && f.data < today) { setStatus("Escolha uma data a partir de hoje."); return; }
+    if (WHATSAPP) { window.open("https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(text), "_blank", "noopener"); return; }
+    const manual = () => setStatus("Não deu para copiar. Selecione o texto abaixo, copie e envie na DM do @nogueofc.");
+    if (!navigator.clipboard) { manual(); return; }
+    navigator.clipboard.writeText(text).then(() => setStatus("Pedido copiado. Cole na conversa com o @nogueofc."), manual);
+    window.open(DM, "_blank", "noopener");
   };
   return html`
     <section className="block wrap" id="contato">
       <div className="book">
         <div>
           <${Title}>Contrate o NOGUE<//>
-          <p className="lede">Clubs, sunsets, festivais e eventos privados. Monte o pedido e envie pelo Instagram.</p>
+          <p className="lede">Clubs, sunsets, festivais e eventos privados. ${WHATSAPP ? "Monte o pedido e envie pelo WhatsApp." : "Monte o pedido: ele é copiado e a conversa no Instagram abre para você colar."}</p>
         </div>
-        <form onSubmit=${copy} noValidate>
-          <label>Nome<input id="f-nome" value=${f.nome} onInput=${set("nome")} autoComplete="name" /></label>
-          <label>E-mail ou WhatsApp<input id="f-contato" value=${f.contato} onInput=${set("contato")} /></label>
-          <label>Data do evento<input id="f-data" type="date" value=${f.data} onInput=${set("data")} /></label>
-          <label>Cidade<input id="f-cidade" value=${f.cidade} onInput=${set("cidade")} /></label>
+        <form onSubmit=${send} noValidate>
+          <label>Nome<input id="f-nome" name="nome" required value=${f.nome} onInput=${set("nome")} autoComplete="name" /></label>
+          <label>E-mail ou WhatsApp<input id="f-contato" name="contato" required value=${f.contato} onInput=${set("contato")} /></label>
+          <label>Data do evento<input id="f-data" name="data" type="date" min=${today} value=${f.data} onInput=${set("data")} /></label>
+          <label>Cidade<input id="f-cidade" name="cidade" value=${f.cidade} onInput=${set("cidade")} /></label>
           <label className="full">Tipo de evento
-            <select id="f-tipo" value=${f.tipo} onChange=${set("tipo")}>
+            <select id="f-tipo" name="tipo" value=${f.tipo} onChange=${set("tipo")}>
               ${["Club", "Sunset ou beach club", "Festival", "Evento privado", "Evento corporativo"].map((o) => html`<option key=${o}>${o}</option>`)}
             </select>
           </label>
-          <label className="full">Detalhes<textarea id="f-msg" value=${f.msg} onInput=${set("msg")}></textarea></label>
+          <label className="full">Detalhes<textarea id="f-msg" name="msg" value=${f.msg} onInput=${set("msg")}></textarea></label>
           <div className="actions">
-            <button className="btn up" type="submit">Copiar pedido<${Arrow} s=${16} /></button>
-            <a className="btn dark up" href=${LK.instagram} target="_blank" rel="noopener">Abrir Instagram<${Arrow} s=${16} /></a>
+            <button className="btn up" type="submit">${WHATSAPP ? "Enviar pelo WhatsApp" : "Copiar e abrir DM"}<${Arrow} s=${16} /></button>
           </div>
           <div className="status" role="status">${status}</div>
           <pre className="preview">${text}</pre>
@@ -398,7 +422,8 @@ function Footer() {
 
 /* ---------- player: usa a API de incorporação do Spotify para tocar no clique ---------- */
 function Dock({ track, api, ctl, onState, onClose }) {
-  const holder = useRef(null);
+  const holder = useRef(null), latest = useRef(track.id);
+  latest.current = track.id;
   useEffect(() => {
     if (!api || !holder.current) return;
     const el = document.createElement("div"); holder.current.appendChild(el);
@@ -406,7 +431,7 @@ function Dock({ track, api, ctl, onState, onClose }) {
     api.createController(el, { uri: "spotify:track:" + track.id, width: "100%", height: 80 }, (c) => {
       if (dead) { c.destroy(); return; }
       ctl.current = c;
-      c.addListener("ready", () => c.play());
+      c.addListener("ready", () => { if (latest.current !== track.id) c.loadUri("spotify:track:" + latest.current); c.play(); });
       c.addListener("playback_update", (e) => onState(!e.data.isPaused));
     });
     return () => { dead = true; if (ctl.current) { ctl.current.destroy(); ctl.current = null; } onState(false); };
@@ -426,7 +451,8 @@ function Dock({ track, api, ctl, onState, onClose }) {
 
 function App() {
   const reduce = useReducedMotion();
-  const [ready, setReady] = useState(!!reduce), [idx, setIdx] = useState(0), [dock, setDock] = useState(null);
+  const [ready, setReady] = useState(!!reduce), [idx, setIdx] = useState(0), [dock, setDock] = useState(false);
+  const [paused, setPaused] = useState(false);
   const [api, setApi] = useState(null), [live, setLive] = useState(false);
   const ctl = useRef(null);
   useEffect(() => {
@@ -434,7 +460,10 @@ function App() {
     const s = document.createElement("script"); s.src = "https://open.spotify.com/embed/iframe-api/v1"; s.async = true; document.body.appendChild(s);
   }, []);
   const toggle = () => {
-    if (dock && dock.id === TRACKS[idx].id && ctl.current) ctl.current.togglePlay(); else setDock(TRACKS[idx]);
+    if (!dock) setDock(true); else if (ctl.current) ctl.current.togglePlay(); else if (!api) setDock(false);
+  };
+  const playIbiza = () => {
+    if (dock && idx === 0 && ctl.current) ctl.current.play(); else { setIdx(0); setDock(true); }
   };
   useEffect(() => {
     if (reduce || !window.Lenis) return;
@@ -442,17 +471,19 @@ function App() {
     let id; const raf = (t) => { lenis.raf(t); id = requestAnimationFrame(raf); }; id = requestAnimationFrame(raf);
     return () => { cancelAnimationFrame(id); lenis.destroy(); window.__lenis = null; };
   }, []);
-  useEffect(() => { if (dock !== null) setDock(TRACKS[idx]); }, [idx]);
-  useEffect(() => { document.documentElement.classList.toggle("has-dock", dock !== null); }, [dock]);
+  useEffect(() => { document.documentElement.classList.toggle("has-dock", dock); }, [dock]);
   useEffect(() => {
-    const mv = (e) => document.querySelectorAll(".glass").forEach((el) => {
+    if (navigator.userAgentData) document.documentElement.classList.add("lg");
+    let frame = 0, x = 0, y = 0;
+    const paint = () => { frame = 0; document.querySelectorAll(".glass").forEach((el) => {
       const r = el.getBoundingClientRect();
-      el.style.setProperty("--mx", (e.clientX - r.left) + "px"); el.style.setProperty("--my", (e.clientY - r.top) + "px");
-    });
-    window.addEventListener("pointermove", mv); return () => window.removeEventListener("pointermove", mv);
+      el.style.setProperty("--mx", (x - r.left) + "px"); el.style.setProperty("--my", (y - r.top) + "px");
+    }); };
+    const mv = (e) => { x = e.clientX; y = e.clientY; if (!frame) frame = requestAnimationFrame(paint); };
+    window.addEventListener("pointermove", mv); return () => { window.removeEventListener("pointermove", mv); cancelAnimationFrame(frame); };
   }, []);
   return html`
-    <${React.Fragment}>
+    <${Paused.Provider} value=${paused}>
       <${AnimatePresence}>${!ready && html`<${Loader} key="loader" onDone=${() => setReady(true)} />`}<//>
       <svg width="0" height="0" style=${{ position: "absolute" }} aria-hidden="true">
         <filter id="lg" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
@@ -463,12 +494,12 @@ function App() {
       </svg>
       <${Chrome} />
       <main>
-        <${Hero} ready=${ready} idx=${idx} setIdx=${setIdx} playing=${api ? live : dock !== null} onPlay=${toggle} />
-        <${Releases} /><${VBand} onPlay=${() => setDock(IBIZA)} /><${Spotlight} /><${Live} /><${Numbers} /><${Band} /><${About} /><${Booking} />
+        <${Hero} ready=${ready} idx=${idx} setIdx=${setIdx} playing=${api ? live : dock} onPlay=${toggle} />
+        <${Releases} /><${VBand} onPlay=${playIbiza} /><${Spotlight} /><${Live} paused=${paused} onPause=${() => setPaused(!paused)} /><${Numbers} /><${Band} /><${About} /><${Booking} />
       </main>
       <${Footer} />
-      <${AnimatePresence}>${dock !== null && html`
-        <${Dock} key="dock" track=${dock} api=${api} ctl=${ctl} onState=${setLive} onClose=${() => setDock(null)} />`}<//>
+      <${AnimatePresence}>${dock && html`
+        <${Dock} key="dock" track=${TRACKS[idx]} api=${api} ctl=${ctl} onState=${setLive} onClose=${() => setDock(false)} />`}<//>
     <//>`;
 }
 ReactDOM.createRoot(document.getElementById("root")).render(html`<${App} />`);

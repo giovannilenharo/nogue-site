@@ -106,7 +106,7 @@ function Chrome() {
         ${NAV.map(([id, name]) => html`<a key=${id} href=${"#" + id} onClick=${pickNav(id)}>${name}</a>`)}
       </nav>`}
       <div className=${"tabs up" + (booking ? " away" : "")}>
-        <a className="s glass" href=${LK.spotify} target="_blank" rel="noopener"><b></b>Spotify</a>
+        <a className="s glass" href=${LK.spotify} target="_blank" rel="noopener"><img src=${MEDIA("spotify.svg")} width="18" height="18" alt="" />Spotify</a>
         <a className="c glass" href="#contato" onClick=${go("contato")}><b></b>Contratar</a>
       </div>
       <${AnimatePresence}>${solid && html`

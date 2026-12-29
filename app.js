@@ -13,6 +13,7 @@ const TRACKS = [
   { t: "Monaco Aura", a: "Slap House Mafia & Nogue", plays: 23225, d: "3:35", id: "2C8ajdII6Htp9iLaHYPwa1", h: "0a9ee5ac9a1bfabbfb73a493" },
   { t: "Ibiza Aura 2", a: "Slap House Mafia & Nogue", plays: 19023, d: "2:51", id: "3uasENSKgwXK8pL9xqXatA", h: "bd6cd5d56c4bdc1c1e4cd63b" },
 ];
+const IBIZA = { t: "Ibiza Aura", a: "Slap House Mafia", id: "4hDK0fTJfzFcO2YfHNPy3R", h: "d1d4a44152cf693eda9bc635" };
 const RELEASES = [
   { t: "Se o Tempo Parar", y: "2026", k: "Single", id: "2Rvh0iZcsTeceQYLbHQdRv", h: "bc1e534637685fe40f775d42" },
   { t: "Monaco Aura", y: "2026", k: "Single", id: "1IeKDQnctgluUNeU8VqZOe", h: "0a9ee5ac9a1bfabbfb73a493" },
@@ -231,9 +232,9 @@ function Spotlight() {
           <p>A faixa que levou o som do NOGUE para milhares de vídeos de influenciadores e marcas internacionais, e abriu a fase global da carreira. A sequência, Ibiza Aura 2, saiu em 2026.</p>
         </div>
         <div className="box">
-          <span className="up" style=${{ color: "var(--dim)" }}>Lançamento <span style=${{ color: "var(--fg)" }}>2026</span></span>
-          <${motion.div} className="disc" style=${{ rotate: rot }}><${Art} h="bd6cd5d56c4bdc1c1e4cd63b" alt="Capa de Ibiza Aura 2" /><//>
-          <a className="ybox" href="https://open.spotify.com/album/4DGzV6k3RNMO4dEbSbAf3N" target="_blank" rel="noopener">Slap House Mafia & Nogue<br />Ibiza Aura 2</a>
+          <span className="up" style=${{ color: "var(--dim)" }}>Plays no Spotify <span style=${{ color: "var(--fg)" }}>7,1 milhões</span></span>
+          <${motion.div} className="disc" style=${{ rotate: rot }}><${Art} h=${IBIZA.h} alt="Capa de Ibiza Aura" /><//>
+          <a className="ybox" href="https://open.spotify.com/album/7rYYAuvqipVmsVy8C934jc" target="_blank" rel="noopener">Slap House Mafia<br />Ibiza Aura</a>
         </div>
       </div>
     </section>`;
@@ -246,17 +247,17 @@ function Vid({ name }) {
   useEffect(() => { const v = ref.current; if (!v) return; if (seen) { const p = v.play(); if (p && p.catch) p.catch(() => {}); } else v.pause(); }, [seen]);
   return html`<video ref=${ref} src=${MEDIA(name + ".mp4")} poster=${MEDIA(name + ".jpg")} muted loop playsInline preload="none" aria-hidden="true"></video>`;
 }
-function VBand() {
+function VBand({ onPlay }) {
   const ref = useRef(null), reduce = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
   const y = useTransform(scrollYProgress, [0, 1], ["-9%", "9%"]);
   return html`
     <section className="vband" ref=${ref} aria-label="NOGUE tocando ao vivo">
       <${motion.div} style=${{ position: "absolute", inset: 0, y: reduce ? 0 : y }}><${Vid} name="oldmoney" /><//>
-      <a className="ybox" href=${LK.instagram} target="_blank" rel="noopener"><${Arrow} s=${26} /><span>Old Money Aura<br />Set completo no Instagram</span></a>
+      <button className="ybox up" onClick=${onPlay} aria-label="Tocar Ibiza Aura no player do Spotify" style=${{ textAlign: "left", font: "700 1.05rem/1.25 var(--head)", textTransform: "none", letterSpacing: 0 }}><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 2.5v19L21 12z" /></svg><span>Ibiza Aura<br />Tocar agora</span></button>
     </section>`;
 }
-const CLIPS = [["buxixo", "Buxixo Sunset", "São José dos Campos"], ["oldmoney", "Old Money Aura", "Slap House Mafia"], ["penaareia", "Pé na Areia", "Open air"]];
+const CLIPS = [["buxixo", "Buxixo Sunset", "São José dos Campos"], ["oldmoney", "Ibiza Aura", "Slap House Mafia"], ["penaareia", "Pé na Areia", "Open air"]];
 function Live() {
   const reduce = useReducedMotion();
   return html`
@@ -403,7 +404,7 @@ function App() {
     let id; const raf = (t) => { lenis.raf(t); id = requestAnimationFrame(raf); }; id = requestAnimationFrame(raf);
     return () => { cancelAnimationFrame(id); lenis.destroy(); window.__lenis = null; };
   }, []);
-  useEffect(() => { if (dock !== null) setDock(idx); }, [idx]);
+  useEffect(() => { if (dock !== null) setDock(TRACKS[idx]); }, [idx]);
   useEffect(() => { document.documentElement.classList.toggle("has-dock", dock !== null); }, [dock]);
   useEffect(() => {
     const mv = (e) => document.querySelectorAll(".glass").forEach((el) => {
@@ -424,13 +425,13 @@ function App() {
       </svg>
       <${Chrome} />
       <main>
-        <${Hero} ready=${ready} idx=${idx} setIdx=${setIdx} playing=${dock !== null} onPlay=${() => setDock(idx)} />
-        <${Releases} /><${VBand} /><${Spotlight} /><${Live} /><${Numbers} /><${Band} /><${About} /><${Booking} />
+        <${Hero} ready=${ready} idx=${idx} setIdx=${setIdx} playing=${dock !== null} onPlay=${() => setDock(TRACKS[idx])} />
+        <${Releases} /><${VBand} onPlay=${() => setDock(IBIZA)} /><${Spotlight} /><${Live} /><${Numbers} /><${Band} /><${About} /><${Booking} />
       </main>
       <${Footer} />
       <${AnimatePresence}>${dock !== null && html`
         <${motion.div} key="dock" className="dock glass" initial=${{ y: 140, scale: 0.9 }} animate=${{ y: 0, scale: 1 }} exit=${{ y: 140, scale: 0.9 }} transition=${{ type: "spring", stiffness: 260, damping: 24 }}>
-          <iframe key=${TRACKS[dock].id} title=${"Player do Spotify: " + TRACKS[dock].t} src=${"https://open.spotify.com/embed/track/" + TRACKS[dock].id + "?theme=0"} allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
+          <iframe key=${dock.id} title=${"Player do Spotify: " + dock.t} src=${"https://open.spotify.com/embed/track/" + dock.id + "?theme=0"} allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
           <button onClick=${() => setDock(null)} aria-label="Fechar player"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"><path d="M5 5l14 14M19 5 5 19" /></svg></button>
         <//>`}<//>
     <//>`;

@@ -174,3 +174,4 @@ footer nav a:hover{color:var(--acc)}
 .dock>*,.ctl>*{position:relative;z-index:1}
 .hud{transition:padding .5s cubic-bezier(.2,.8,.2,1)}
 .has-dock .hud{padding-bottom:132px}
+.vband button.ybox{border:0;cursor:pointer}

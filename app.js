@@ -7,13 +7,13 @@ const LK = { spotify: "https://open.spotify.com/artist/0ZCRAH96d0NQAcHcE6bCEJ", 
 const MEDIA = (f) => (window.NOGUE_BASE || "") + f;
 const IMG = (h) => "https://i.scdn.co/image/ab67616d0000b273" + h;
 const TRACKS = [
+  { t: "Ibiza Aura", a: "Slap House Mafia", plays: 7133031, d: "2:43", id: "4hDK0fTJfzFcO2YfHNPy3R", h: "d1d4a44152cf693eda9bc635" },
   { t: "Fame (Radio Edit)", a: "Jerome Sydor & Nogue", plays: 317422, d: "3:24", id: "4BpwbgNGClFhrZlhxdwRy9", h: "11bb7947df02f01d80689e1a" },
   { t: "Arabian", a: "Caique Carvalho & Nogue", plays: 471709, d: "2:45", id: "3ooMAcVTmlLwuU3rg6l91f", h: "d4c6610f1c449da72e12a079" },
   { t: "Like a Famax", a: "Slap House Mafia & Nogue", plays: 166581, d: "2:58", id: "6LWpoxfxpPx1g7hny13IBp", h: "00765a8b2e1c78a19da20340" },
   { t: "Monaco Aura", a: "Slap House Mafia & Nogue", plays: 23225, d: "3:35", id: "2C8ajdII6Htp9iLaHYPwa1", h: "0a9ee5ac9a1bfabbfb73a493" },
   { t: "Ibiza Aura 2", a: "Slap House Mafia & Nogue", plays: 19023, d: "2:51", id: "3uasENSKgwXK8pL9xqXatA", h: "bd6cd5d56c4bdc1c1e4cd63b" },
 ];
-const IBIZA = { t: "Ibiza Aura", a: "Slap House Mafia", id: "4hDK0fTJfzFcO2YfHNPy3R", h: "d1d4a44152cf693eda9bc635" };
 const RELEASES = [
   { t: "Se o Tempo Parar", y: "2026", k: "Single", id: "2Rvh0iZcsTeceQYLbHQdRv", h: "bc1e534637685fe40f775d42" },
   { t: "Monaco Aura", y: "2026", k: "Single", id: "1IeKDQnctgluUNeU8VqZOe", h: "0a9ee5ac9a1bfabbfb73a493" },
@@ -26,6 +26,7 @@ const RELEASES = [
   { t: "Africa", y: "2024", k: "EP", id: "3RzFYwPtegIcjWWuv6BugG", h: "03e10216a2091d32db75a061" },
   { t: "Arabian Nights", y: "2022", k: "EP", id: "381r1AyI0jhHwlhtV0O2oW", h: "d4c6610f1c449da72e12a079" },
 ];
+const IBIZA = TRACKS[0];
 const FILTERS = [["Todos", () => true], ["Singles", (r) => r.k === "Single"], ["EPs", (r) => r.k === "EP"], ["2026", (r) => r.y === "2026"], ["2024", (r) => r.y === "2024"]];
 const FACTS = [
   { n: 15, suf: "+", u: "anos", t: "Produzindo música eletrônica", w: "Estúdio e pista" },
@@ -89,11 +90,11 @@ function Chrome({ onPlay }) {
         <a className="burger" href="#contato" onClick=${go("contato")} aria-label="Ir para contratação"><i></i><i></i></a>
       </header>
       <div className="tabs up">
-        <a className="s" href=${LK.spotify} target="_blank" rel="noopener"><b></b>Spotify</a>
-        <a className="c" href="#contato" onClick=${go("contato")}><b></b>Contratar</a>
+        <a className="s glass" href=${LK.spotify} target="_blank" rel="noopener"><b></b>Spotify</a>
+        <a className="c glass" href="#contato" onClick=${go("contato")}><b></b>Contratar</a>
       </div>
       <${AnimatePresence}>${solid && html`
-        <${motion.a} key="top" className="top" href="#topo" onClick=${go("topo")} aria-label="Voltar ao topo"
+        <${motion.a} key="top" className="top glass" href="#topo" onClick=${go("topo")} aria-label="Voltar ao topo"
           initial=${{ y: 80 }} animate=${{ y: 0 }} exit=${{ y: 80 }}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M12 20V4M5 11l7-7 7 7" /></svg><//>`}<//>
     <//>`;
 }
@@ -151,7 +152,7 @@ function Hero({ ready, idx, setIdx, playing, onPlay }) {
   const pick = (i) => { const n = (i + TRACKS.length) % TRACKS.length; if (n !== idx) { setIdx(n); if (!reduce) spin.set(spin.get() + 360); } };
   return html`
     <section className="hero" id="topo" ref=${ref} onPointerMove=${move} onPointerLeave=${() => { pointer.current = -1; mx.set(0); my.set(0); }}>
-      <${motion.div} className="bigname" aria-hidden="true" style=${{ x: nameX, y: "-50%" }}>NOGUE<//>
+      ${window.NOGUE_HERO_VIDEO ? html`<div className="herovid"><${Vid} name=${window.NOGUE_HERO_VIDEO} /></div>` : html`<${motion.div} className="bigname" aria-hidden="true" style=${{ x: nameX, y: "-50%" }}>NOGUE<//>`}
       <p className="kick">DJ e produtor brasileiro. House, Afro House e Luxury House.</p>
       <div className="scene">
         <${motion.div} className="slabs gray" style=${{ rotateY: reduce ? -26 : rotY, rotateX: reduce ? 7 : rotX, y: lift }}

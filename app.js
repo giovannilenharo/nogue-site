@@ -75,6 +75,7 @@ function Chrome({ onPlay }) {
   return html`
     <${React.Fragment}>
       <header className=${"nav" + (solid ? " solid" : "")}>
+        <span className="glass navglass" aria-hidden="true"></span>
         <a className="logo" href="#topo" onClick=${go("topo")}>NOGUE</a>
         <ul className="up">
           <li><a href="#lancamentos" onClick=${go("lancamentos")}>Lançamentos</a></li>
@@ -174,7 +175,7 @@ function Hero({ ready, idx, setIdx, playing, onPlay }) {
             <p><span className="acc">#spotify</span> ${nf.format(tr.plays)} plays / ${tr.d}</p>
           </div>
         </div>
-        <div className="ctl">
+        <div className="ctl glass">
           <button onClick=${() => pick(idx - 1)} aria-label="Faixa anterior"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h2.5v16H4zM21 4v16L8 12z" /></svg></button>
           <${motion.button} onClick=${onPlay} aria-label=${"Tocar " + tr.t + " no player do Spotify"} whileHover=${{ scale: 1.2 }} whileTap=${{ scale: 0.9 }}>
             <svg width="42" height="42" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2.5v19L21 12z" /></svg>
@@ -403,9 +404,24 @@ function App() {
     return () => { cancelAnimationFrame(id); lenis.destroy(); window.__lenis = null; };
   }, []);
   useEffect(() => { if (dock !== null) setDock(idx); }, [idx]);
+  useEffect(() => { document.documentElement.classList.toggle("has-dock", dock !== null); }, [dock]);
+  useEffect(() => {
+    const mv = (e) => document.querySelectorAll(".glass").forEach((el) => {
+      const r = el.getBoundingClientRect();
+      el.style.setProperty("--mx", (e.clientX - r.left) + "px"); el.style.setProperty("--my", (e.clientY - r.top) + "px");
+    });
+    window.addEventListener("pointermove", mv); return () => window.removeEventListener("pointermove", mv);
+  }, []);
   return html`
     <${React.Fragment}>
       <${AnimatePresence}>${!ready && html`<${Loader} key="loader" onDone=${() => setReady(true)} />`}<//>
+      <svg width="0" height="0" style=${{ position: "absolute" }} aria-hidden="true">
+        <filter id="lg" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency="0.012 0.022" numOctaves="2" seed="4" result="n" />
+          <feGaussianBlur in="n" stdDeviation="2" result="b" />
+          <feDisplacementMap in="SourceGraphic" in2="b" scale="36" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </svg>
       <${Chrome} />
       <main>
         <${Hero} ready=${ready} idx=${idx} setIdx=${setIdx} playing=${dock !== null} onPlay=${() => setDock(idx)} />
@@ -413,9 +429,9 @@ function App() {
       </main>
       <${Footer} />
       <${AnimatePresence}>${dock !== null && html`
-        <${motion.div} key="dock" className="dock" initial=${{ y: 120 }} animate=${{ y: 0 }} exit=${{ y: 120 }} transition=${{ duration: 0.5, ease: EASE }}>
+        <${motion.div} key="dock" className="dock glass" initial=${{ y: 140, scale: 0.9 }} animate=${{ y: 0, scale: 1 }} exit=${{ y: 140, scale: 0.9 }} transition=${{ type: "spring", stiffness: 260, damping: 24 }}>
           <iframe key=${TRACKS[dock].id} title=${"Player do Spotify: " + TRACKS[dock].t} src=${"https://open.spotify.com/embed/track/" + TRACKS[dock].id + "?theme=0"} allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
-          <button className="up" onClick=${() => setDock(null)}>Fechar</button>
+          <button onClick=${() => setDock(null)} aria-label="Fechar player"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"><path d="M5 5l14 14M19 5 5 19" /></svg></button>
         <//>`}<//>
     <//>`;
 }
